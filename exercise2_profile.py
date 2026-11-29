@@ -1,9 +1,9 @@
 ﻿import os
 from flask import Flask, redirect, url_for, request, flash
 from flask_sqlalchemy import SQLAlchemy
-from flask_login import LoginManager, UserMixin, login_required, current_user
+from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.utils import secure_filename
-from werkzeug.security import generate_password_hash
+from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'secret123'
@@ -13,6 +13,7 @@ app.config['UPLOAD_FOLDER'] = 'static/uploads'
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 db = SQLAlchemy(app)
 login_manager = LoginManager(app)
+login_manager.login_view = 'login'
 
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -32,6 +33,24 @@ def check_file(filename):
         if ext in allowed:
             return True
     return False
+
+@app.route('/', methods=['GET', 'POST'])
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        user = User.query.filter_by(email=request.form['email']).first()
+        if user and check_password_hash(user.password, request.form['password']):
+            login_user(user)
+            return redirect(url_for('profile'))
+        flash("Wrong email or password.")
+    return '''
+    <h2>Login to Profile</h2>
+    <form method="POST">
+        Email: <input type="email" name="email" value="geofferm@gmail.com" required><br>
+        Password: <input type="password" name="password" value="1234" required><br>
+        <button type="submit">Login</button>
+    </form>
+    '''
 
 @app.route('/profile', methods=['GET', 'POST'])
 @login_required
@@ -61,7 +80,14 @@ def profile():
         Upload Photo: <input type="file" name="photo"><br>
         <button type="submit">Save</button>
     </form>
+    <br><a href="/logout">Logout</a>
     '''
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    return redirect(url_for('login'))
 
 if __name__ == '__main__':
     with app.app_context():
