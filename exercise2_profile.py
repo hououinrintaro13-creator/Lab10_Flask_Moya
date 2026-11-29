@@ -26,11 +26,12 @@ class User(UserMixin, db.Model):
 def load_user(user_id):
     return User.query.get(int(user_id))
 
-def check_file(filename):
-    allowed = ['png', 'jpg', 'jpeg']
-    if '.' in filename:
-        ext = filename.rsplit('.', 1)[1].lower()
-        if ext in allowed:
+def check_file(file):
+    allowed_ext = ['png', 'jpg', 'jpeg']
+    allowed_mime = ['image/png', 'image/jpeg']
+    if '.' in file.filename:
+        ext = file.filename.rsplit('.', 1)[1].lower()
+        if ext in allowed_ext and file.mimetype in allowed_mime:
             return True
     return False
 
@@ -60,12 +61,12 @@ def profile():
         user.display_name = request.form['display_name']
         file = request.files['photo']
         if file and file.filename != '':
-            if check_file(file.filename):
+            if check_file(file):
                 safe_name = secure_filename(file.filename)
                 file.save(os.path.join(app.config['UPLOAD_FOLDER'], safe_name))
                 user.image_filename = safe_name
             else:
-                flash("Only .jpg, .jpeg, and .png files are allowed.")
+                flash("Only .jpg, .jpeg, and .png image files are allowed.")
                 return redirect(url_for('profile'))
         db.session.commit()
         flash("Profile updated!")
