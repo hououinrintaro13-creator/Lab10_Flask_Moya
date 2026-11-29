@@ -67,7 +67,7 @@ if __name__ == '__main__':
     with app.app_context():
         db.create_all()
         if not User.query.first():
-            u = User(email='moya@tup.edu.ph', password=generate_password_hash('1234'), display_name='Moya')
+            u = User(email='geofferm@gmail.com', password=generate_password_hash('1234'), display_name='Moya')
             db.session.add(u)
             db.session.commit()
     app.run(debug=True)
